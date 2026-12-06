@@ -35,7 +35,7 @@ room around it.
 | `hood_60deg/20deg/10deg.stl` | Rim on the bed | 45° skirt into the mounting flange, so no supports needed. Print all three |
 | `mount.stl` | Plate down, prongs up | Test the prong fit on your suction mount first |
 
-All four print **without supports**. Use black PETG or ASA: black keeps stray
+All parts print **without supports**. Outside edges are softened: 3.5 mm rounded vertical corners and 1 mm (0.8 mm on thin plates) 45° chamfers on top and bottom edges, set by `CORNER_R` and `EDGE_CHAMFER`. Use black PETG or ASA: black keeps stray
 light out of the hood, and PLA can soften in a sunny window. 0.2 mm layers,
 4 walls, 25 to 30% infill.
 

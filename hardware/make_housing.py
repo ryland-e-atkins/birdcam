@@ -76,6 +76,11 @@ HOOD_SCREW_ANGLES = (90, 210, 330)
 PRONG_T, PRONG_GAP, PRONG_R, PRONG_LEN, PRONG_HOLE = 3.0, 3.2, 7.5, 15.7, 5.3
 MOUNT_BOSSES = [(sx * (IN_W / 2 - 3.5), z) for sx in (-1, 1) for z in (-40.0, -75.0)]
 
+# Softened outside edges: rounded vertical corners, 45-degree chamfers on the
+# top and bottom edges (chamfers print cleanly on the bed and as overhangs).
+CORNER_R = 3.5
+EDGE_CHAMFER = 1.0
+
 SEG = 64
 OUT_W, OUT_D = IN_W + 2 * WALL, IN_D + WALL + FRONT_WALL
 
@@ -94,6 +99,32 @@ def cyl_z(d, length, x=0.0, y=0.0, z=0.0):
     return Manifold.cylinder(length, d / 2, d / 2, SEG).translate([x, y, z])
 
 
+def rounded_block(w, h, d, r=CORNER_R, c=EDGE_CHAMFER, y=0.0, zc=0.0, chamfer_top=True, chamfer_bottom=True):
+    """Block w (x) by h (y) by d (z), centred on x=0 and z=zc, from height y.
+    Vertical edges rounded with radius r; top/bottom outside edges chamfered by c."""
+    full = CrossSection.square([w - 2 * r, d - 2 * r], center=True).offset(r, JoinType.Round, circular_segments=SEG)
+    inset = CrossSection.square([w - 2 * r, d - 2 * r], center=True).offset(r - c, JoinType.Round, circular_segments=SEG)
+    lo = c if chamfer_bottom else 0.0
+    hi = c if chamfer_top else 0.0
+    core = Manifold.extrude(full, h - lo - hi).translate([0, 0, lo])
+    parts = [core]
+    if chamfer_bottom:
+        parts.append(Manifold.extrude(inset, h - hi))
+    if chamfer_top:
+        parts.append(Manifold.extrude(inset, h - lo).translate([0, 0, lo]))
+    blk = Manifold.batch_hull(parts)
+    return blk.rotate([-90, 0, 0]).translate([0, y, zc])
+
+
+def chamfered_disc(d, h, c=0.8, z=0.0, top=True, bottom=True):
+    """Cylinder along z with its outside circular edges chamfered."""
+    parts = [Manifold.cylinder(h - (c if top else 0) - (c if bottom else 0), d / 2, d / 2, SEG).translate([0, 0, c if bottom else 0])]
+    parts.append(Manifold.cylinder(h - (c if top else 0), d / 2 - c, d / 2 - c, SEG) if bottom else Manifold())
+    if top:
+        parts.append(Manifold.cylinder(h - (c if bottom else 0), d / 2 - c, d / 2 - c, SEG).translate([0, 0, c if bottom else 0]))
+    return Manifold.batch_hull([p for p in parts if not p.is_empty()]).translate([0, 0, z])
+
+
 def corner_positions():
     # Boss centres 2 mm from the inner walls, so each 6 mm boss sinks 1 mm into
     # the walls and fuses with them (a boss merely touching a wall is fragile).
@@ -107,7 +138,7 @@ def pi_hole_xz():
 
 def shell() -> Manifold:
     """In use: walls from y=0 (resting on the base) up to the top plate."""
-    outer = box(OUT_W, IN_H + WALL, OUT_D, z=-IN_D - WALL)
+    outer = rounded_block(OUT_W, IN_H + WALL, OUT_D, zc=(FRONT_WALL - IN_D - WALL) / 2)
     cavity = box(IN_W, IN_H + 0.01, IN_D, y=-0.01, z=-IN_D)
     s = outer - cavity
     # lens hole + optional light-sensor window
@@ -145,7 +176,7 @@ def shell() -> Manifold:
 
 def base() -> Manifold:
     """In use: plate from y=-WALL to y=0, standoffs up."""
-    b = box(OUT_W, WALL, OUT_D, y=-WALL, z=-IN_D - WALL)
+    b = rounded_block(OUT_W, WALL, OUT_D, c=0.8, y=-WALL, zc=(FRONT_WALL - IN_D - WALL) / 2, chamfer_top=False)
     for x, z in pi_hole_xz():
         b += cyl_y(6.0, PI_STANDOFF + 0.5, x, z, -0.5)
         b -= cyl_y(PILOT_M25, PI_STANDOFF + 0.02, x, z, -0.01)   # M2.5 x 6 through the Pi
@@ -163,11 +194,11 @@ def hood(tube_len: float = HOOD_LEN) -> Manifold:
     HOOD_LEN = tube_len  # noqa: N806 - shadows the default for this hood
     od = HOOD_ID + 2 * WALL
     tube = cyl_z(od, HOOD_LEN, z=0)
-    rim = cyl_z(RIM_OD, WALL, z=0)
+    rim = chamfered_disc(RIM_OD, WALL, top=False)
     flange_od = 2 * HOOD_SCREW_R + 9
     skirt_h = (flange_od - od) / 2
     skirt = Manifold.cylinder(skirt_h, od / 2, flange_od / 2, SEG).translate([0, 0, HOOD_LEN])
-    flange = cyl_z(flange_od, WALL, z=HOOD_LEN + skirt_h)
+    flange = chamfered_disc(flange_od, WALL, z=HOOD_LEN + skirt_h, bottom=False)
     h = tube + rim + skirt + flange
     h -= cyl_z(HOOD_ID, HOOD_LEN + skirt_h + WALL + 2, z=-1)
     # widen the bore through the skirt so the lens barrel has room
@@ -183,8 +214,7 @@ def mount() -> Manifold:
     xs = [x for x, _ in MOUNT_BOSSES]
     zs = [z for _, z in MOUNT_BOSSES]
     w, d = max(xs) - min(xs) + 12, max(zs) - min(zs) + 12
-    cs = CrossSection.square([w - 8, d - 8], center=True).offset(4, JoinType.Round, circular_segments=SEG)
-    plate = Manifold.extrude(cs, WALL + 0.6)
+    plate = rounded_block(w, WALL + 0.6, d, r=4.0, c=0.8, chamfer_top=False).rotate([90, 0, 0])
     cz = (max(zs) + min(zs)) / 2
     for x, z in MOUNT_BOSSES:
         plate -= cyl_z(CLEAR_M25, 10, x, z - cz, -1)
