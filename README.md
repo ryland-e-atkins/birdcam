@@ -44,12 +44,11 @@ skipped for identification. The live view still works.
 
 ## Publishing (do this once)
 
-1. Create a public repo named `birdcam` on your GitHub account and push this folder.
-2. Replace `YOUR-GITHUB-USER` in **`install.sh`** (two places) and in the
-   printed instructions with your GitHub username.
-3. The install command she runs is then:
+1. The repo lives at https://github.com/ryland-e-atkins/birdcam and must be
+   **public**: the Pi downloads the installer and code without logging in.
+2. The install command she runs:
    ```
-   curl -fsSL https://raw.githubusercontent.com/<you>/birdcam/main/install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/ryland-e-atkins/birdcam/main/install.sh | bash
    ```
    Re-running the same command updates to the latest `main`, keeping her
    settings and photos.

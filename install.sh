@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Bird camera installer. Run this ON the Raspberry Pi, as the normal user:
 #
-#   curl -fsSL https://raw.githubusercontent.com/YOUR-GITHUB-USER/birdcam/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/ryland-e-atkins/birdcam/main/install.sh | bash
 #
 # Running it again later updates everything to the newest version and keeps
 # your settings and bird photos.
@@ -11,7 +11,7 @@ set -euo pipefail
 # of it. That matters when it is piped in with curl | bash.
 main() {
 
-REPO_URL="${BIRDCAM_REPO:-https://github.com/YOUR-GITHUB-USER/birdcam.git}"
+REPO_URL="${BIRDCAM_REPO:-https://github.com/ryland-e-atkins/birdcam.git}"
 BRANCH="${BIRDCAM_BRANCH:-main}"
 APP_DIR="$HOME/birdcam"
 DATA_DIR="$HOME/birdcam-data"
