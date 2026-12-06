@@ -5,6 +5,8 @@ on the Pi itself (no cloud AI), sends iPhone notifications through
 [ntfy](https://ntfy.sh), and serves a local web page with a live view,
 a visitor log and settings.
 
+**Building the kit?** Start with the step-by-step guide: [docs/INSTRUCTIONS.md](docs/INSTRUCTIONS.md).
+
 ## How it works
 
 ```
