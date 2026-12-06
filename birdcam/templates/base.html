@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bird Camera</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>🐦 Bird Camera</h1>
+  <nav>
+    <a href="/" class="{{ 'on' if page == 'live' }}">Live</a>
+    <a href="/visitors" class="{{ 'on' if page == 'visitors' }}">Visitors</a>
+    <a href="/settings" class="{{ 'on' if page == 'settings' }}">Settings</a>
+  </nav>
+</header>
+<main>
+{% block body %}{% endblock %}
+</main>
+</body>
+</html>

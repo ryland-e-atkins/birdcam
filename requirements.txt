@@ -1,0 +1,2 @@
+# Everything else (camera, OpenCV, Flask, numpy) comes from Raspberry Pi OS via apt.
+ai-edge-litert>=2.4,<3

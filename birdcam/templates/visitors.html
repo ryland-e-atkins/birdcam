@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="card">
+  <h2>This week</h2>
+  {% if summary %}
+  <table>
+    <tr><th>Bird</th><th>Visits</th><th>Last seen</th></tr>
+    {% for s in summary %}
+    <tr>
+      <td>{{ s.common }}{% if s.unusual %} <span class="tag">unusual</span>{% endif %}<br><small>{{ s.scientific }}</small></td>
+      <td>{{ s.visits }}</td>
+      <td>{{ s.last_seen | when }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p>No visitors yet. Birds can take a few days to get used to something new near the feeder.</p>
+  {% endif %}
+</section>
+
+<h2>Recent visits</h2>
+<p class="hint">A visit is logged when the camera is confident about the same bird in a couple of frames.
+The same species is only logged again after the cooldown set on the Settings page.
+If a guess is clearly wrong, you can delete it.</p>
+<div class="grid">
+  {% for s in sightings %}
+  <figure>
+    <a href="/photos/{{ s.photo }}" target="_blank"><img src="/photos/{{ s.photo }}" alt="{{ s.common }}" loading="lazy"></a>
+    <figcaption>
+      <strong>{{ s.common }}</strong>{% if s.unusual %} <span class="tag">unusual</span>{% endif %}<br>
+      {{ (s.score * 100) | round | int }}% sure · {{ s.ts | when }}
+      <form method="post" action="/visitors/{{ s.id }}/delete" onsubmit="return confirm('Delete this visit?')">
+        <button class="link">delete</button>
+      </form>
+    </figcaption>
+  </figure>
+  {% endfor %}
+</div>
+{% endblock %}

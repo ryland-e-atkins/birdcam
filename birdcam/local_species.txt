@@ -1,0 +1,70 @@
+# Birds expected at feeders and yards in southern Ohio / northern Kentucky.
+#
+# This list does NOT hide anything. Birds that are not on it still get logged
+# and still send a notification, but the alert says "unusual for this area,
+# check the photo". The bird model knows ~965 species from around the world,
+# so an off-list result is more often a wrong guess than a rare visitor.
+#
+# One bird per line: scientific name first (the names the model uses),
+# anything after # is a comment. To stop a bird being flagged as unusual,
+# add its scientific name here.
+
+Cardinalis cardinalis        # Northern Cardinal
+Cyanocitta cristata          # Blue Jay
+Poecile carolinensis         # Carolina Chickadee
+Poecile atricapillus         # Black-capped Chickadee (looks almost identical)
+Baeolophus bicolor           # Tufted Titmouse
+Sitta carolinensis           # White-breasted Nuthatch
+Sitta canadensis             # Red-breasted Nuthatch
+Picoides pubescens           # Downy Woodpecker
+Picoides villosus            # Hairy Woodpecker
+Melanerpes carolinus         # Red-bellied Woodpecker
+Melanerpes erythrocephalus   # Red-headed Woodpecker
+Colaptes auratus             # Northern Flicker
+Dryocopus pileatus           # Pileated Woodpecker
+Sphyrapicus varius           # Yellow-bellied Sapsucker
+Haemorhous mexicanus         # House Finch
+Haemorhous purpureus         # Purple Finch
+Spinus tristis               # American Goldfinch
+Spinus pinus                 # Pine Siskin
+Junco hyemalis               # Dark-eyed Junco
+Passer domesticus            # House Sparrow
+Melospiza melodia            # Song Sparrow
+Zonotrichia albicollis       # White-throated Sparrow
+Zonotrichia leucophrys       # White-crowned Sparrow
+Spizella passerina           # Chipping Sparrow
+Spizella pusilla             # Field Sparrow
+Spizelloides arborea         # American Tree Sparrow
+Passerella iliaca            # Fox Sparrow
+Pipilo erythrophthalmus      # Eastern Towhee
+Thryothorus ludovicianus     # Carolina Wren
+Troglodytes aedon            # House Wren
+Zenaida macroura             # Mourning Dove
+Columba livia                # Rock Pigeon
+Streptopelia decaocto        # Eurasian Collared-Dove
+Sturnus vulgaris             # European Starling
+Quiscalus quiscula           # Common Grackle
+Agelaius phoeniceus          # Red-winged Blackbird
+Molothrus ater               # Brown-headed Cowbird
+Turdus migratorius           # American Robin
+Sialia sialis                # Eastern Bluebird
+Mimus polyglottos            # Northern Mockingbird
+Dumetella carolinensis       # Gray Catbird
+Toxostoma rufum              # Brown Thrasher
+Passerina cyanea             # Indigo Bunting
+Pheucticus ludovicianus      # Rose-breasted Grosbeak
+Icterus galbula              # Baltimore Oriole
+Icterus spurius              # Orchard Oriole
+Archilochus colubris         # Ruby-throated Hummingbird
+Setophaga coronata           # Yellow-rumped Warbler
+Bombycilla cedrorum          # Cedar Waxwing
+Corvus brachyrhynchos        # American Crow
+Accipiter cooperii           # Cooper's Hawk
+Accipiter striatus           # Sharp-shinned Hawk
+Buteo lineatus               # Red-shouldered Hawk
+Sayornis phoebe              # Eastern Phoebe
+Regulus satrapa              # Golden-crowned Kinglet
+Regulus calendula            # Ruby-crowned Kinglet
+Certhia americana            # Brown Creeper
+Piranga olivacea             # Scarlet Tanager
+Meleagris gallopavo          # Wild Turkey

@@ -1,0 +1,18 @@
+[Unit]
+Description=Bird feeder camera
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@APP@
+Environment=BIRDCAM_DATA=@DATA@
+Environment=PYTHONUNBUFFERED=1
+ExecStart=@APP@/.venv/bin/python -m birdcam
+Restart=always
+RestartSec=10
+# Lets the web page use port 80 (so the address needs no :8080) without running as root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block body %}
+{% set n = cfg.notifications %}{% set d = cfg.detection %}
+{% if saved %}<p class="ok">Saved.</p>{% endif %}
+{% if tested == 'ok' %}<p class="ok">Test sent! Check your phone.</p>{% endif %}
+{% if tested == 'fail' %}<p class="bad">The test could not be sent. Is the Pi connected to the internet?</p>{% endif %}
+
+<section class="card">
+  <h2>Phone notifications</h2>
+  <p>In the <b>ntfy</b> app on your iPhone, tap <b>+</b> and subscribe to this topic name:</p>
+  <p class="topic">{{ n.ntfy_topic }}</p>
+  <p class="hint">Anyone who knows this name can see your alerts, so keep it to yourself.
+     If it ever leaks, make a new one below and subscribe to the new name instead.</p>
+  <form method="post" action="/settings/test-notification" class="inline"><button>Send a test notification</button></form>
+  <form method="post" action="/settings/new-topic" class="inline"
+        onsubmit="return confirm('Make a new topic name? You will need to subscribe to it again in the ntfy app.')">
+    <button class="secondary">Make a new topic name</button></form>
+</section>
+
+<form method="post" action="/settings">
+<section class="card">
+  <h2>When to notify me</h2>
+  <label><input type="checkbox" name="notify_enabled" {{ 'checked' if n.enabled }}> Send notifications</label>
+  <label><input type="checkbox" name="include_photo" {{ 'checked' if n.include_photo }}> Include a photo of the bird</label>
+  <label>Wait <input type="number" name="cooldown_minutes" min="1" max="240" value="{{ n.cooldown_minutes }}"> minutes before notifying about the same kind of bird again</label>
+  <label>Never send more than <input type="number" name="max_per_hour" min="1" max="60" value="{{ n.max_per_hour }}"> notifications per hour</label>
+  <label><input type="checkbox" name="quiet_enabled" {{ 'checked' if n.quiet_hours_enabled }}> Quiet hours from
+    <input type="time" name="quiet_start" value="{{ n.quiet_start }}"> to <input type="time" name="quiet_end" value="{{ n.quiet_end }}"></label>
+  <p class="hint">Birds are still logged on the Visitors page during quiet hours and cooldowns.</p>
+</section>
+
+<section class="card">
+  <h2>Bird identification</h2>
+  <label>Only count a bird when the camera is at least
+    <input type="number" name="species_confidence" min="30" max="99" value="{{ (d.species_confidence * 100) | round | int }}">% sure</label>
+  <p class="hint">Higher means fewer wrong guesses but more missed birds. 70 is a good start.
+    If you get lots of wrong names, try 80. If birds you can see never show up, try 60.</p>
+  <label>Motion sensitivity
+    <select name="motion_sensitivity">
+      {% for s in ['low', 'medium', 'high'] %}<option value="{{ s }}" {{ 'selected' if d.motion_sensitivity == s }}>{{ s }}</option>{% endfor %}
+    </select></label>
+  <label><input type="checkbox" name="daylight_only" {{ 'checked' if d.daylight_only }}> Only identify birds in daylight (recommended)</label>
+</section>
+
+<section class="card">
+  <h2>General</h2>
+  <label>Feeder name used in notifications <input type="text" name="feeder_name" maxlength="40" value="{{ cfg.general.feeder_name }}"></label>
+  <label><input type="checkbox" name="rotate_180" {{ 'checked' if cfg.camera.rotate_180 }}> Picture is upside down (rotate 180°)</label>
+  <label>Keep photos for <input type="number" name="keep_days" min="1" max="365" value="{{ cfg.general.keep_days }}"> days</label>
+</section>
+<button type="submit" class="big">Save settings</button>
+</form>
+{% endblock %}

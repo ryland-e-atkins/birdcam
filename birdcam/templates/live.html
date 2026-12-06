@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="tabs">
+  <button id="btn-full" class="on">Whole view</button>
+  <button id="btn-zoom">Feeder close-up</button>
+</div>
+
+<div id="stage">
+  <img id="cam" src="/stream.mjpg?view=full" alt="Live camera">
+  <div id="drag" hidden></div>
+</div>
+
+<p id="status" class="status">Connecting…</p>
+
+<section class="card">
+  <h2>Feeder box</h2>
+  <p>The orange box shows where the camera looks for birds. Only movement inside the box
+     wakes up the bird detector, and the close-up view shows just this area at full sharpness.
+     Keep it snug around the feeder, with a little room for birds landing on the edges.</p>
+  <button id="btn-box">Draw a new feeder box</button>
+  <span id="box-msg" class="hint"></span>
+</section>
+<script>
+const img = document.getElementById('cam');
+const drag = document.getElementById('drag');
+const stage = document.getElementById('stage');
+const msg = document.getElementById('box-msg');
+let drawing = false, start = null, armed = false;
+
+function setView(v) {
+  img.src = '/stream.mjpg?view=' + v + '&t=' + Date.now();
+  document.getElementById('btn-full').classList.toggle('on', v === 'full');
+  document.getElementById('btn-zoom').classList.toggle('on', v === 'zoom');
+  document.getElementById('btn-box').disabled = (v === 'zoom');
+}
+document.getElementById('btn-full').onclick = () => setView('full');
+document.getElementById('btn-zoom').onclick = () => setView('zoom');
+
+document.getElementById('btn-box').onclick = () => {
+  setView('full'); armed = true;
+  msg.textContent = 'Now press and drag across the picture around the feeder.';
+};
+function pos(e) {
+  const r = img.getBoundingClientRect();
+  const p = e.touches ? e.touches[0] : e;
+  return {x: Math.min(Math.max((p.clientX - r.left) / r.width, 0), 1),
+          y: Math.min(Math.max((p.clientY - r.top) / r.height, 0), 1)};
+}
+function show(a, b) {
+  const r = img.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  drag.hidden = false;
+  drag.style.left = (r.left - s.left + Math.min(a.x, b.x) * r.width) + 'px';
+  drag.style.top = (r.top - s.top + Math.min(a.y, b.y) * r.height) + 'px';
+  drag.style.width = Math.abs(a.x - b.x) * r.width + 'px';
+  drag.style.height = Math.abs(a.y - b.y) * r.height + 'px';
+}
+function down(e) { if (!armed) return; e.preventDefault(); drawing = true; start = pos(e); show(start, start); }
+function move(e) { if (!drawing) return; e.preventDefault(); show(start, pos(e)); }
+async function up(e) {
+  if (!drawing) return;
+  drawing = false; armed = false;
+  const end = e.changedTouches ? pos(e.changedTouches[0]) : pos(e);
+  const box = [start.x, start.y, end.x, end.y];
+  const res = await fetch('/api/feeder-box', {method: 'POST',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify({box})});
+  drag.hidden = true;
+  msg.textContent = res.ok ? 'Saved! The orange box will move in a moment.' : 'That box was too small. Try again.';
+}
+img.addEventListener('mousedown', down); window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+img.addEventListener('touchstart', down, {passive: false}); window.addEventListener('touchmove', move, {passive: false});
+window.addEventListener('touchend', up);
+img.ondragstart = () => false;
+
+async function poll() {
+  try {
+    const s = await (await fetch('/api/status')).json();
+    let parts = [];
+    parts.push(s.alive ? '🟢 Camera running' : '🔴 Camera not responding');
+    if (s.daylight === false) parts.push('🌙 Night mode (watching only, no bird ID)');
+    else if (s.daylight) parts.push('☀️ Daylight');
+    if (s.motion) parts.push('👀 Movement in feeder box');
+    if (s.last_guess && Date.now() / 1000 - s.last_guess.t < 30)
+      parts.push(`🤔 Best guess: ${s.last_guess.common} (${Math.round(s.last_guess.score * 100)}%)`);
+    document.getElementById('status').textContent = parts.join('   ·   ');
+  } catch (e) {
+    document.getElementById('status').textContent = '🔴 Lost connection to the bird camera';
+  }
+}
+poll(); setInterval(poll, 2000);
+</script>
+{% endblock %}
