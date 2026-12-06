@@ -32,11 +32,27 @@ class Frame:
     main_bgr: np.ndarray | None  # full resolution, only when asked for
 
 
+def _split(rotation: int) -> tuple[bool, int | None]:
+    """Turn a clockwise rotation into a free hardware 180-degree flip plus an
+    optional 90-degree software turn (the Pi's camera hardware can only flip)."""
+    flip = rotation in (180, 270)
+    turn = cv2.ROTATE_90_CLOCKWISE if rotation in (90, 270) else None
+    return flip, turn
+
+
+def _turned(frame: Frame, turn: int | None) -> Frame:
+    if turn is None:
+        return frame
+    r = lambda a: None if a is None else cv2.rotate(a, turn)  # noqa: E731
+    return Frame(r(frame.y), r(frame.u), r(frame.v), r(frame.preview_bgr), r(frame.main_bgr))
+
+
 class PiCamera:
-    def __init__(self, rotate_180: bool = False):
+    def __init__(self, rotation: int = 0):
         from picamera2 import Picamera2  # only exists on the Pi
         from libcamera import Transform
 
+        flip, self.turn = _split(rotation)
         self.cam = Picamera2()
         last_err = None
         # Full resolution needs ~50MB of camera memory; fall back if the Pi refuses.
@@ -45,7 +61,7 @@ class PiCamera:
                 cfg = self.cam.create_video_configuration(
                     main={"size": size, "format": "RGB888"},  # numpy order is B,G,R
                     lores={"size": LORES_SIZE, "format": "YUV420"},
-                    transform=Transform(hflip=rotate_180, vflip=rotate_180),
+                    transform=Transform(hflip=flip, vflip=flip),
                     buffer_count=buffers,
                     controls={"FrameRate": 10},
                 )
@@ -74,7 +90,7 @@ class PiCamera:
         u = lo[h:h + h // 4].reshape(h // 2, w // 2)
         v = lo[h + h // 4:h + h // 2].reshape(h // 2, w // 2)
         preview = cv2.cvtColor(lo[: h * 3 // 2, :w], cv2.COLOR_YUV420p2BGR)
-        return Frame(y, u, v, preview, main)
+        return _turned(Frame(y, u, v, preview, main), self.turn)
 
     def close(self) -> None:
         self.cam.stop()
@@ -84,14 +100,17 @@ class PiCamera:
 class FakeCamera:
     """Cycles through photos in a folder, switching every few seconds."""
 
-    def __init__(self, folder: str, seconds_per_image: float = 6.0, rotate_180: bool = False):
+    def __init__(self, folder: str, seconds_per_image: float = 6.0, rotation: int = 0):
         paths = sorted(p for p in Path(folder).iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png"})
         if not paths:
             raise SystemExit(f"No images found in {folder}")
         self.images = []
         for p in paths:
             img = cv2.resize(cv2.imread(str(p)), MAIN_SIZE)
-            self.images.append(cv2.rotate(img, cv2.ROTATE_180) if rotate_180 else img)
+            # Simulates a camera mounted the other way round, so the setting has to undo it
+            undo = {90: cv2.ROTATE_90_COUNTERCLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_CLOCKWISE}.get(rotation)
+            self.images.append(img if undo is None else cv2.rotate(img, undo))
+        self.rotation = rotation
         self.period = seconds_per_image
         self.t0 = time.time()
 
@@ -99,9 +118,12 @@ class FakeCamera:
         time.sleep(0.1)
         idx = int((time.time() - self.t0) / self.period) % len(self.images)
         main = self.images[idx]
-        preview = cv2.resize(main, LORES_SIZE, interpolation=cv2.INTER_AREA)
+        if self.rotation:  # apply the setting, like PiCamera does
+            main = cv2.rotate(main, {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}[self.rotation])
+        ph, pw = (LORES_SIZE[1], LORES_SIZE[0]) if main.shape[0] < main.shape[1] else (LORES_SIZE[0], LORES_SIZE[1])
+        preview = cv2.resize(main, (pw, ph), interpolation=cv2.INTER_AREA)
         yuv = cv2.cvtColor(preview, cv2.COLOR_BGR2YUV_I420)
-        w, h = LORES_SIZE
+        w, h = pw, ph
         y = yuv[:h]
         u = yuv[h:h + h // 4].reshape(h // 2, w // 2)
         v = yuv[h + h // 4:].reshape(h // 2, w // 2)
@@ -111,8 +133,8 @@ class FakeCamera:
         pass
 
 
-def open_camera(rotate_180: bool):
+def open_camera(rotation: int):
     fake = os.environ.get("BIRDCAM_FAKE_IMAGES")
     if fake:
-        return FakeCamera(fake, rotate_180=rotate_180)
-    return PiCamera(rotate_180=rotate_180)
+        return FakeCamera(fake, rotation=rotation)
+    return PiCamera(rotation=rotation)

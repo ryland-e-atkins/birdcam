@@ -41,14 +41,16 @@ DEFAULTS: dict = {
         "daylight_only": True,
     },
     "camera": {
+        # Clockwise rotation applied to the picture: 0, 90, 180 or 270.
         # The kit's case mounts the camera with its ribbon connector at the top,
-        # which flips the picture, so this starts on. Untick on the Settings page if needed.
-        "rotate_180": True,
+        # which turns the picture upside down, so this starts at 180.
+        "rotation": 180,
     },
     "general": {
         "feeder_name": "your feeder",
         "keep_days": 60,
         "base_url": "http://birdcam.local",
+        "theme": "auto",             # auto (match the device), light or dark
     },
 }
 
@@ -77,7 +79,20 @@ def load(path: Path | None = None) -> dict:
         raw = {}
         if path.exists():
             raw = yaml.safe_load(path.read_text()) or {}
+        _migrate(raw)
         return _merge(DEFAULTS, raw)
+
+
+ROTATIONS = (0, 90, 180, 270)
+
+
+def _migrate(raw: dict) -> None:
+    """Upgrade settings saved by older versions."""
+    cam = raw.get("camera") or {}
+    if "rotate_180" in cam:  # v1.0 had a single upside-down checkbox
+        old = cam.pop("rotate_180")
+        cam.setdefault("rotation", 180 if old else 0)
+        raw["camera"] = cam
 
 
 def save(cfg: dict, path: Path | None = None) -> None:

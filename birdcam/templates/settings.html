@@ -45,7 +45,17 @@
 <section class="card">
   <h2>General</h2>
   <label>Feeder name used in notifications <input type="text" name="feeder_name" maxlength="40" value="{{ cfg.general.feeder_name }}"></label>
-  <label><input type="checkbox" name="rotate_180" {{ 'checked' if cfg.camera.rotate_180 }}> Picture is upside down (rotate 180°)</label>
+  <label>Rotate the picture
+    <select name="rotation">
+      {% for deg, name in [(0, 'No rotation'), (90, '90° clockwise'), (180, '180° (upside down)'), (270, '90° counter-clockwise')] %}
+      <option value="{{ deg }}" {{ 'selected' if cfg.camera.rotation == deg }}>{{ name }}</option>{% endfor %}
+    </select></label>
+  <p class="hint">Use this if the camera is mounted sideways or upside down. Draw the feeder box again afterwards.</p>
+  <label>Appearance
+    <select name="theme">
+      {% for val, name in [('auto', 'Match my device'), ('light', 'Light'), ('dark', 'Dark')] %}
+      <option value="{{ val }}" {{ 'selected' if cfg.general.theme == val }}>{{ name }}</option>{% endfor %}
+    </select></label>
   <label>Keep photos for <input type="number" name="keep_days" min="1" max="365" value="{{ cfg.general.keep_days }}"> days</label>
 </section>
 <button type="submit" class="big">Save settings</button>

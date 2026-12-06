@@ -17,6 +17,10 @@ from .watcher import Watcher
 def create_app(watcher: Watcher, store: Store) -> Flask:
     app = Flask(__name__)
 
+    @app.context_processor
+    def theme():
+        return {"theme": config_mod.load()["general"].get("theme", "auto")}
+
     @app.template_filter("when")
     def when(ts: float) -> str:
         dt = datetime.fromtimestamp(ts)
@@ -99,7 +103,7 @@ def create_app(watcher: Watcher, store: Store) -> Flask:
         f = request.form
         cfg = config_mod.load()
         n, d, g, c = cfg["notifications"], cfg["detection"], cfg["general"], cfg["camera"]
-        old_rotate = c["rotate_180"]
+        old_rotation = c["rotation"]
 
         def num(key, lo, hi, cast=float, default=None):
             try:
@@ -123,13 +127,19 @@ def create_app(watcher: Watcher, store: Store) -> Flask:
         if f.get("motion_sensitivity") in ("low", "medium", "high"):
             d["motion_sensitivity"] = f["motion_sensitivity"]
         d["daylight_only"] = "daylight_only" in f
-        c["rotate_180"] = "rotate_180" in f
+        try:
+            if int(f.get("rotation", "")) in config_mod.ROTATIONS:
+                c["rotation"] = int(f["rotation"])
+        except ValueError:
+            pass
+        if f.get("theme") in ("auto", "light", "dark"):
+            g["theme"] = f["theme"]
         g["keep_days"] = num("keep_days", 1, 365, int, g["keep_days"])
         name = (f.get("feeder_name") or "").strip()[:40]
         if name:
             g["feeder_name"] = name
         config_mod.save(cfg)
-        watcher.reload_settings(restart_camera=c["rotate_180"] != old_rotate)
+        watcher.reload_settings(restart_camera=c["rotation"] != old_rotation)
         return redirect(url_for("settings", saved=1))
 
     @app.post("/settings/test-notification")

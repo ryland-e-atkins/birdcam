@@ -1,10 +1,10 @@
 # All-in-one enclosure (Pi 4 + camera + window hood)
 
 One box holds both the Raspberry Pi 4 and the camera. The camera sits behind
-the front wall and looks out through a screw-on hood whose foam rim rests on
-the window glass to block reflections from the room. A GoPro-style mount
-plate under the box clips onto a standard GoPro suction-cup mount (on the
-glass) or a GoPro tabletop stand (on the sill). The camera and Pi are a few
+the front wall and looks out through a screw-on hood whose rim rests near the
+window glass to block reflections from the room. A GoPro-style mount plate
+under the box clips onto the printed tilt stand (on the sill), or onto any
+GoPro-compatible mount such as a suction cup on the glass (optional upgrade). The camera and Pi are a few
 centimetres apart, so the short ribbon cable that came with the camera is
 enough.
 
@@ -33,7 +33,8 @@ room around it.
 | `shell.stl` | Top plate on the bed (as exported) | Walls, vents, camera ribs, USB-C and SD-card notches |
 | `base.stl` | Flat side down | Pi standoffs, mount bosses |
 | `hood_60deg/20deg/10deg.stl` | Rim on the bed | 45° skirt into the mounting flange, so no supports needed. Print all three |
-| `mount.stl` | Plate down, prongs up | Test the prong fit on your suction mount first |
+| `mount.stl` | Plate down, prongs up | Needed for the tilt stand or any GoPro-style mount |
+| `tilt_stand.stl` | Feet on the bed (as exported) | Three legs and a 3-prong hinge. Test the prong fit with `mount.stl` |
 
 All parts print **without supports**. Outside edges are softened: 3.5 mm rounded vertical corners and 1 mm (0.8 mm on thin plates) 45° chamfers on top and bottom edges, set by `CORNER_R` and `EDGE_CHAMFER`. Use black PETG or ASA: black keeps stray
 light out of the hood, and PLA can soften in a sunny window. 0.2 mm layers,
@@ -60,22 +61,37 @@ USB-C 11.2 mm from the SD-card end).
 | M2.5 × 6 mm self-tapping | 7 | Pi onto the base (4), hood onto the front (3) |
 | M2.5 × 8 mm self-tapping | 8 | Base into the shell from below (4), mount plate into the base (4) |
 
-Also: a GoPro-compatible suction-cup mount, foam weatherstrip (about 6 mm
-wide) for the hood rim, and a small stick-on heatsink for the Pi's main chip.
+| M5 × 25 mm thumbscrew (GoPro-style) + M5 nut | 1 | Tilt stand hinge; the nut sits in the hex pocket |
+
+Optional: a GoPro-compatible suction-cup mount to put the camera on the glass instead of the sill.
 
 ## Assembly order
 
 1. Unscrew the IR LED boards from the camera and swap in the lens for her feeder distance.
 2. Plug the ribbon cable into the camera (contacts toward the camera board).
 3. Screw the camera to the ribs inside the shell, lens through the front hole,
-   **ribbon connector at the top**. The picture will then be upside down; tick
-   "Picture is upside down" in Settings.
-4. Stick the heatsink on the Pi's main chip, then screw the Pi onto the base
-   (SD-card end toward the back notch).
+   **ribbon connector at the top**. That turns the picture upside down, which
+   the software's default 180° rotation undoes.
+4. Screw the Pi onto the base with its USB and network ports facing the
+   engraved arrow. The four holes are a rectangle, so it also fits turned
+   round; that way the power port won't meet its notch.
 5. Plug the ribbon into the Pi's CAMERA connector (contacts toward the HDMI ports).
 6. Lower the shell onto the base and screw it together from below.
 7. Screw the mount plate under the base and the matching hood onto the front, then
-   stick the foam on the hood rim.
+   clip the plate onto the tilt stand with the thumbscrew and nut. Fit the hood
+   after the lens has been focused (it covers the lens).
+
+## Tilt stand
+
+![stand mockup](stand_mockup.png)
+
+The hinge axis sits 30 mm above the sill. With the case on the stand it tilts
+from about 25° down to 35° up before anything touches the stand or the sill
+(checked with the longest hood), and the centre of mass stays at least 18 mm
+inside the three feet across that range. Two feet point toward the window
+because the hood makes the camera slightly nose-heavy.
+
+![tilt range](stand_tilt_range.png)
 
 ## Fit check (done in software, not on a real print)
 

@@ -103,7 +103,7 @@ class Watcher(threading.Thread):
         self.tracker = SightingTracker(self.local_species)
         self.limiter = HourlyLimiter(12)
         self._apply_settings()
-        cam = open_camera(self.cfg["camera"]["rotate_180"])
+        cam = open_camera(int(self.cfg["camera"]["rotation"]))
         log.info("Camera started")
 
         active_until = 0.0
@@ -116,7 +116,7 @@ class Watcher(threading.Thread):
                 if self.camera_needs_restart:
                     self.camera_needs_restart = False
                     cam.close()
-                    cam = open_camera(self.cfg["camera"]["rotate_180"])
+                    cam = open_camera(int(self.cfg["camera"]["rotation"]))
 
             now = time.time()
             d = self.cfg["detection"]

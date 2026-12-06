@@ -185,7 +185,21 @@ def base() -> Manifold:
     for x, z in MOUNT_BOSSES:  # mount plate screws up into these; low enough to pass under the Pi's edge
         b += cyl_y(6.0, 4.5, x, z, -0.5)
         b -= cyl_y(PILOT_M25, 5.5, x, z, -WALL - 0.01)
+    b -= front_arrow()
     return b
+
+
+def front_arrow(depth: float = 0.8) -> Manifold:
+    """Arrow engraved in the base's top face, in the empty camera end, pointing
+    to the front. The Pi's USB/network ports face the arrow."""
+    tip_z, head_z, tail_z = -3.0, -11.0, -18.0
+    head = CrossSection([[(0.0, tip_z), (-7.0, head_z), (7.0, head_z)]])
+    stem = CrossSection.square([4.0, head_z - tail_z + 0.5]).translate([-2.0, tail_z])
+    shape = head + stem
+    # CrossSection is in (x, z); extrude along y down from the top face
+    # Rotating +90 about x maps (x, y, z) -> (x, -z, y): the outline's second axis
+    # becomes z and the extrusion runs down into the plate from its top face (y=0).
+    return Manifold.extrude(shape, depth + 0.01).rotate([90, 0, 0])
 
 
 def hood(tube_len: float = HOOD_LEN) -> Manifold:
@@ -239,6 +253,48 @@ def to_trimesh(m: Manifold) -> trimesh.Trimesh:
     return trimesh.Trimesh(vertices=np.asarray(mesh.vert_properties)[:, :3], faces=np.asarray(mesh.tri_verts))
 
 
+# ---- tilt stand ------------------------------------------------------------------
+STAND_PIVOT_H = 30.0        # sill to the hinge axis: room to tilt ~45 deg up, ~20 deg down
+STAND_LEG_R = 60.0          # hub centre to the centre of each foot
+STAND_FEET_DEG = (90 + 40, 90 - 40, 270)   # front feet spread forward: the hood makes it nose-heavy
+NUT_FLATS = 8.4             # M5 nut is 8.0 mm across flats, plus clearance
+NUT_DEPTH = 3.6
+
+
+def tilt_stand() -> Manifold:
+    """Three-legged stand with a GoPro-style 3-prong hinge on top.
+
+    The mount plate's 2 prongs slot between these 3; the thumbscrew through the
+    hinge sets the up/down angle. Printed as it stands (feet on the bed), z up.
+    Hinge axis along x, so the camera tilts up and down.
+    """
+    hub = chamfered_disc(30.0, 6.0)
+    legs = Manifold()
+    for ang in STAND_FEET_DEG:  # two feet toward the window (+y), one back
+        fx, fy = STAND_LEG_R * np.cos(np.radians(ang)), STAND_LEG_R * np.sin(np.radians(ang))
+        legs += Manifold.batch_hull([chamfered_disc(14.0, 6.0), chamfered_disc(16.0, 6.0).translate([fx, fy, 0])])
+    body = hub + legs
+    pitch = PRONG_T + PRONG_GAP                 # finger centre spacing (6.2)
+    straight = STAND_PIVOT_H - 6.0              # finger height above the hub to the hinge axis
+    thick = 7.5                                 # the nut-side outer finger is thicker to hold the nut
+    for i, x in enumerate((-pitch, 0.0, pitch)):
+        t = thick if i == 2 else PRONG_T
+        x0 = x - PRONG_T / 2                    # inner face position stays standard
+        slab = Manifold.cube([t, 2 * PRONG_R, straight + 0.5]).translate([x0, -PRONG_R, 5.5])
+        tip = Manifold.cylinder(t, PRONG_R, PRONG_R, SEG).rotate([0, 90, 0]).translate([x0, 0, STAND_PIVOT_H])
+        body += slab + tip
+    # fill the gaps between fingers low down, where the mating prongs never reach
+    fill_top = STAND_PIVOT_H - PRONG_R - 1.5
+    body += Manifold.cube([2 * pitch + PRONG_T, 2 * PRONG_R, fill_top - 5.5]).translate([-pitch - PRONG_T / 2, -PRONG_R, 5.5])
+    # hinge hole and the M5 nut pocket (vertex up, so it prints without support)
+    body -= Manifold.cylinder(40, PRONG_HOLE / 2, PRONG_HOLE / 2, SEG).rotate([0, 90, 0]).translate([-20, 0, STAND_PIVOT_H])
+    nut_r = NUT_FLATS / np.sqrt(3)              # circumradius of the hex
+    hexagon = CrossSection.circle(nut_r, 6).rotate(30)
+    x_out = pitch - PRONG_T / 2 + thick
+    pocket = Manifold.extrude(hexagon, NUT_DEPTH + 0.01).rotate([0, 90, 0]).translate([x_out - NUT_DEPTH, 0, STAND_PIVOT_H])
+    return body - pocket
+
+
 def export(m: Manifold, path: Path, y_up: bool = True) -> trimesh.Trimesh:
     """Write an STL with Z up for slicers (our 'up' is y)."""
     if y_up:
@@ -258,6 +314,7 @@ if __name__ == "__main__":
         "base": export(base(), out / "base.stl"),
         **{name: export(hood(t), out / f"{name}.stl", y_up=False) for name, t in HOODS.items()},
         "mount": export(mount(), out / "mount.stl", y_up=False),
+        "tilt_stand": export(tilt_stand(), out / "tilt_stand.stl", y_up=False),
     }
     for name, tm in parts.items():
         print(f"{name:6s} watertight={tm.is_watertight} size={np.round(tm.extents, 1)} mm volume={tm.volume / 1000:.1f} cm3")
